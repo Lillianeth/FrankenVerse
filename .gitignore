@@ -1,0 +1,21 @@
+# Visual Studio
+.vs/
+
+# Build folders
+out/
+build/
+
+# Compiled files
+*.exe
+*.obj
+*.pdb
+
+# Generated poems
+output/
+
+# Local development tests
+tests/
+
+# Temporary files
+*.tmp
+*.log
