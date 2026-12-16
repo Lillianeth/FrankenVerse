@@ -72,11 +72,9 @@ Some of these references are also included as comments in our source code to exp
 
 ## 7. Generative AI Assistance
 
-**OpenAI ChatGPT**
+**OpenAI ChatGPT & Google Gemini**
 
-https://chatgpt.com/
-
-During the development of FrankenVerse, we used ChatGPT for explanations when we felt confused.
+During the development of FrankenVerse, we used ChatGPT and Gemini for explanations when we felt confused.
 
 It helped us to understand unfamiliar C++ concepts from the book and our own code when doesnt work.
 
@@ -84,7 +82,8 @@ AI assistance references are included in the source code comments and research d
 
 **Reference:**
 
-OpenAI. (2026). *ChatGPT* [Generative AI tools]. https://chatgpt.com/
+- OpenAI. (2026). *ChatGPT* [Generative AI tools]. https://chatgpt.com/
+- Google. (2026). *Gemini* [Generative AI tool]. https://gemini.google.com/
 
 # ----------------------------------------------------------------------------------------------------------------------------
 
@@ -129,6 +128,13 @@ An extra resource for understanding how constructors initialize reference attrib
 https://www.geeksforgeeks.org/dsa/linear-search/
 
 Examples of searching for an element by checking each position. This is the same basic search method used in our FindBond() function.
+
+### Selection Sort
+**GeeksforGeeks, Selection Sort**
+
+https://www.geeksforgeeks.org/selection-sort/
+
+Examples of sorting a list by repeatedly finding the largest or smallest element and placing it in order. We used this method in our ExploreWord() function to display next words from highest to lowest frequency.
 
 ### String Processing
 

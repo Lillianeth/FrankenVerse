@@ -12,13 +12,10 @@ The name FrankenVerse is inspired by Frankenstein, because our program takes pie
 
 ### 1. Training the machine
 
-First, the program reads our poetry files. These files contain poems from five different authors:
+First, the program reads our poetry files. These files contain a balanced selection of poems from two contrasting authors:
 
-- William Blake
-- Robert Frost
+- Emily Dickinson
 - H. P. Lovecraft
-- Edna St. Vincent Millay
-- Edgar Allan Poe
 
 The program reads the poems, separates the words, and counts how many times two words appear together in order. It also learns the punctuation between them.
 
@@ -59,7 +56,7 @@ The machine takes the last word, `night`, and searches for its possible next wor
 
 It selects a word based on the frequencies it learned. The selected word becomes the current word, and the process repeats.
 
-The program continues until it generates 50 additional words.
+The program generates at least 50 additional words and continues until reaching a sentence ending (`.`, `!`, or `?`, up to 64 words), formatting the result into four-line stanzas.
 
 If the machine cannot find a connection, it can start again using the first word of a poem from our corpus.
 
@@ -78,11 +75,11 @@ A low temperature can sometimes make the machine repeat the same words, while a 
 
 ## Features
 
-- Learn from five different poets.
-- Generate 50 additional words from a user prompt.
+- Learn from two balanced poets (Emily Dickinson and H. P. Lovecraft).
+- Generate at least 50 additional words and finish on sentence-ending punctuation.
 - Learn and generate punctuation.
 - Change the temperature.
-- Explore word connections and their frequencies.
+- Explore word connections sorted by frequency.
 - Display training statistics.
 - Save generated poems into TXT files.
 - Handle unknown words and invalid user input.

@@ -1,16 +1,57 @@
 #include "FVConsole.h"
-#include <cctype>
 #include <fstream>
 #include <sstream>
 #include "FVGenerator.h"
+#include <chrono>
+#include <thread>
 
+
+/* -----
+ Gemini prompt citation:
+'what c++ library allows me to simulate loading screens and clearing output without depending on system() or Sleep()? (which only work for windows)'
+the generated text helped me find the tools I needed to code the function PauseMs() and ClearScreen()
+(reference: https://cplusplus.com/reference/thread/this_thread/sleep_for/
+https://cplusplus.com/reference/chrono/milliseconds/
+https://en.wikipedia.org/wiki/ANSI_escape_code#CSI_(Control_Sequence_Introducer)_sequences).
+accessed: Dec. 2026
+-------- */
+
+//this function clears the terminal screen and scrollback using ANSI escape codes
+void ClearScreen(ostream& output) {
+	output << "\033[2J\033[3J\033[H";
+	output.flush();
+}
+
+//pauses the program for some milliseconds
+void PauseMs(int milliseconds) {
+    this_thread::sleep_for(chrono::milliseconds(milliseconds));
+}
+
+//prints a small animation (shows a loading bar before showing the generated poem)
+void ShowStitchingAnimation(ostream& output) {
+	ClearScreen(output);
+    const string frames[] = {
+        "Stitching verses [##--------] 20%",
+        "Stitching verses [#####-----] 50%",
+        "Stitching verses [########--] 80%",
+        "Stitching verses [##########] 100%"
+    };
+    for (int i = 0; i < 4; i++) {
+        output << '\r' << frames[i] << flush;
+        PauseMs(200);
+    }
+    ClearScreen(output);
+}
+
+void WaitForEnter(istream& input, ostream& output) {
+	output << "\nPress Enter to continue...";
+	string dummy;
+	getline(input, dummy);
+}
 
 //this function checks if a character is a space or another whitespace character
 bool IsWhitespace(char letter) {
-	if (letter == ' ' || letter == '\n' || letter == '\t' || letter == '\r' || letter == '\v' || letter == '\f') {
-		return true;
-	}
-	return false;
+	return letter == ' ' || letter == '\n' || letter == '\t' || letter == '\r' || letter == '\v' || letter == '\f';
 }
 
 /*
@@ -34,15 +75,8 @@ bool EndsSentence(const string& text) {
 	while (position > 0) {
 		char letter = text[position - 1];
 		//we skip spaces, quotes and closing brackets
-		if (letter != ' ' && letter != '\n' && letter != '\t' && letter != '\r' &&
-			letter != '\v' && letter != '\f' && letter != '"' && letter != '\'' &&
-			letter != ')' && letter != ']') {
-
-			//check if the last important character ends the sentence
-			if (letter == '.' || letter == '!' || letter == '?') {
-				return true;
-			}
-			return false;
+		if (!IsWhitespace(letter) && letter != '"' && letter != '\'' && letter != ')' && letter != ']') {
+			return letter == '.' || letter == '!' || letter == '?';
 		}
 		position--;
 	}
@@ -87,6 +121,7 @@ string FormatPoem(const string& seedPhrase, const string& stitchedVerse, int wor
 	size_t position = seedPhrase.size();
 
 	int wordsOnLine = 0;
+	int lineCount = 0;
 	bool pendingSpace = false;
 	bool capitalizeNext = seedPhrase.empty() || EndsSentence(seedPhrase);
 
@@ -97,6 +132,10 @@ string FormatPoem(const string& seedPhrase, const string& stitchedVerse, int wor
 		if (letter == '\n') {
 			poem += '\n';
 			wordsOnLine = 0;
+			lineCount++;
+			if (lineCount % 4 == 0) {
+				poem += '\n';
+			}
 			pendingSpace = false;
 			capitalizeNext = true;
 			position++;
@@ -131,6 +170,10 @@ string FormatPoem(const string& seedPhrase, const string& stitchedVerse, int wor
 			if (!words.empty() && wordsOnLine == wordsPerLine && pendingSpace) {
 				poem += '\n';
 				wordsOnLine = 0;
+				lineCount++;
+				if (lineCount % 4 == 0) {
+					poem += '\n';
+				}
 			}
 			else if (pendingSpace) {
 				poem += ' ';
@@ -163,15 +206,9 @@ int ReadChoice(istream& input, ostream& output, int lastChoice) {
 		istringstream choiceInput(line);
 		int choice = 0;
 		char extra;
-		//checks if we can read an integer
-		if (choiceInput >> choice) {
-			//checks if there are no extra characters
-			if (!(choiceInput >> extra)) {
-				//checks if the number is within our menu options
-				if (choice >= 1 && choice <= lastChoice) {
-					return choice;
-				}
-			}
+		//checks if we can read an integer, if there are no extra characters, and if it's within the options
+		if (choiceInput >> choice && !(choiceInput >> extra) && choice >= 1 && choice <= lastChoice) {
+			return choice;
 		}
 		//asks the user to try again
 		output << "Invalid choice. Enter a number from 1 to " << lastChoice << ": ";
@@ -254,7 +291,6 @@ bool ReadTemperature(istream& input, ostream& output, double& temperature) {
 		//also checks if the temperature is within the allowed range
 		if (temperatureInput >> nextTemperature && !(temperatureInput >> extra) && FVGenerator::IsValidTemperature(nextTemperature)) {
 			temperature = nextTemperature;
-			output << "Temperature set to " << temperature << ".\n";
 			return true;
 		}
 		output << "Invalid temperature. Enter a number from 0.25 to 4: ";
@@ -303,11 +339,6 @@ void ShowTrainingStats(ostream& output, const FVCorpus& corpus, const FVModel& m
 	output << "Unique bigrams: " << uniqueBigrams << '\n';
 	output << "Nonempty poems: " << corpus.GetPoemStarts().size() << '\n';
 
-	for (map<string, int>::const_iterator author = authorCounts.begin();
-		author != authorCounts.end(); author++) {
-
-		output << "  " << author->first << ": " << author->second << " words\n";
-	}
 	//this loop displays the number of words learned from each author
 	for (map<string, int>::const_iterator author = authorCounts.begin();
 		author != authorCounts.end(); author++) {
@@ -338,12 +369,30 @@ bool ExploreWord(istream& input, ostream& output, const FVModel& model) {
 		output << "No successors for \"" << word << "\".\n";
 		return true;
 	}
+
+	//make a copy of the vector so we can sort it without changing the model
+	vector<FVBigram> sortedBonds = *wordBonds;
+
+	//selection sort from highest frequency to lowest
+	for (size_t i = 0; i < sortedBonds.size(); i++) {
+		size_t maxIndex = i;
+		for (size_t j = i + 1; j < sortedBonds.size(); j++) {
+			if (sortedBonds[j].GetBondCount() > sortedBonds[maxIndex].GetBondCount()) {
+				maxIndex = j;
+			}
+		}
+		if (maxIndex != i) {
+			FVBigram temp = sortedBonds[i];
+			sortedBonds[i] = sortedBonds[maxIndex];
+			sortedBonds[maxIndex] = temp;
+		}
+	}
+
 	output << "Successors of \"" << word << "\":\n";
 
-	//this loop goes through all the connections of the selected word
-	for (size_t bondIndex = 0; bondIndex < wordBonds->size(); bondIndex++) {
-		//accesses the current bigram without making a copy
-		const FVBigram& bond = (*wordBonds)[bondIndex];
+	//this loop goes through all the sorted connections of the selected word
+	for (size_t bondIndex = 0; bondIndex < sortedBonds.size(); bondIndex++) {
+		const FVBigram& bond = sortedBonds[bondIndex];
 		output << "  " << bond.GetLinkedWord() << ": " << bond.GetBondCount() << '\n';
 	}
 	return true;
@@ -429,9 +478,7 @@ bool ExportPoem(istream& input, ostream& output, const string& outputFolder, con
 //----------------------------------------------------------------------------------------------------------
 //this function controls the main menu and the interaction with the user
 int RunConsole(istream& input, ostream& output, const FVCorpus& corpus, const FVModel& model, const string& outputFolder) {
-	output << "FrankenVerse\n";
-	ShowTrainingStats(output, corpus, model);
-
+	// ShowTrainingStats(output, corpus, model);
 	//prevents the program from generating poems without training data
 	if (corpus.GetPoemStarts().empty()) {
 		output << "The training files contain no usable poems.\n";
@@ -444,58 +491,77 @@ int RunConsole(istream& input, ostream& output, const FVCorpus& corpus, const FV
 
 	//this loop keeps the menu running until the user decides to exit
 	while (true) {
-		output << "\n1. Generate a poem\n"
-			<< "2. Save the last poem\n"
-			<< "3. Set temperature (current: " << temperature << ")\n"
-			<< "4. Explore word connections\n"
-			<< "5. Show training statistics\n"
-			<< "6. Exit\n"
-			<< "Choice: ";
+		output << "FrankenVerse\n"
+			<< "\n [1] Stitch a new poem\n"
+			<< " [2] Save last poem to file\n"
+			<< " [3] Adjust temperature (current: " << temperature << ")\n"
+			<< " [4] Explore word connections\n"
+			<< " [5] View training statistics\n"
+			<< " [6] Exit laboratory\n\n"
+			<< " Choice: ";
 		int choice = ReadChoice(input, output, 6);
 		if (choice == 0 || choice == 6) {
-			output << "Goodbye.\n";
+			ClearScreen(output);
+			output << "Goodbye forever.\n";
 			return 0;
 		}
 		//option 1 generates and formats a new poem
 		if (choice == 1) {
 			string seedPhrase;
 			string stitchedVerse;
+			ClearScreen(output);
 			if (!ReadSeedPhrase(input, output, model, seedPhrase)) {
 				return 0;
 			}
 			if (generator.StitchVerse(seedPhrase, stitchedVerse, temperature)) {
+				output << '\n';
+				ShowStitchingAnimation(output);
 				//formats the poem with 8 generated words per line
 				lastPoem = FormatPoem(seedPhrase, stitchedVerse, 8);
 				output << "\n--- Poem ---\n" << lastPoem << "\n--- End poem ---\n";
 			}
 			else {
+				ClearScreen(output);
 				output << "FrankenVerse could not finish a poem.\n";
 			}
+			WaitForEnter(input, output);
+			ClearScreen(output);
 		}
 		//option 2 saves the last generated poem
 		else if (choice == 2) {
+			ClearScreen(output);
 			if (lastPoem.empty()) {
 				output << "Generate a poem before saving.\n";
 			}
 			else if (!ExportPoem(input, output, outputFolder, lastPoem)) {
 				return 0;
 			}
+			WaitForEnter(input, output);
+			ClearScreen(output);
 		}
 		//option 3 changes the current temperature
 		else if (choice == 3) {
+			ClearScreen(output);
 			if (!ReadTemperature(input, output, temperature)) {
 				return 0;
 			}
+			ClearScreen(output);
 		}
 		//option 4 displays the connections of a word
 		else if (choice == 4) {
+			ClearScreen(output);
 			if (!ExploreWord(input, output, model)) {
 				return 0;
 			}
+			WaitForEnter(input, output);
+			ClearScreen(output);
 		}
 		//option 5 displays the training results again
 		else if (choice == 5) {
+			ClearScreen(output);
 			ShowTrainingStats(output, corpus, model);
+			WaitForEnter(input, output);
+			ClearScreen(output);
 		}
 	}
 }

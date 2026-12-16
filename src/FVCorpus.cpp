@@ -176,14 +176,14 @@ bool FVCorpus::ReadPoems(istream& input, const string& author, FVModel& model) {
 //-------------------------------------------------------------------------------------------------------------
 //this function opens our poetry files and trains the model
 bool FVCorpus::Train(const string& corpusPath, FVModel& model) {
-	const int totalFiles = 5;
+	const int totalFiles = 2;
 
 	//both arrays use the same positions for the files and their authors
 	const string poemFiles[totalFiles] = {
-		"blake.txt", "frost.txt", "lovecraft.txt", "millay.txt", "poe.txt"
+		"lovecraft.txt", "dickinson.txt"
 	};
 	const string authors[totalFiles] = {
-		"William Blake", "Robert Frost", "H. P. Lovecraft", "Edna St. Vincent Millay", "Edgar Allan Poe"
+		"H. P. Lovecraft", "Emily Dickinson"
 	};
 	//temporary objects protect our old training data if something goes wrong
 	FVCorpus trainedCorpus;

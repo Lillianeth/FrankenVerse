@@ -1,14 +1,12 @@
-by WILLIAM BLAKE
-https://www.gutenberg.org/cache/epub/1934/pg1934-images.html
-
-by Edna St. Vincent Millay
-https://www.gutenberg.org/cache/epub/4399/pg4399-images.html
-
-by H. P. Lovecraft
+Author: H. P. Lovecraft
 https://hplovecraft.com/writings/texts/poetry/p289.aspx
+https://freeread.de/%40RGLibrary/HPLovecraft/Poetry-Essays/SelectedPoems.html
 
-by Robert Frost
-https://poetrycatalog.com/about-robert-frost/
+Compilation source:
+- Lovecraft, H. P. Selected Poems. Compiled by Roy Glashan, July 2011.
+- Status: Public domain (texts originally published between 1915 and 1938).
 
-by Edgar Allan Poe
-https://poetrycatalog.com/edgar-allan-poe-poems/
+Author: Emily Dickinson
+Compilation source:
+- Poems by Emily Dickinson (Series One, Two, and Three), edited by Mabel Loomis Todd and T. W. Higginson. Project Gutenberg EBook #2678.
+- Status: Public domain.

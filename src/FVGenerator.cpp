@@ -1,5 +1,4 @@
 #include "FVGenerator.h"
-#include <cctype>
 #include <cmath>
 #include <cstdlib>
 
@@ -202,6 +201,16 @@ void FVGenerator::AppendWord(string& verse, const string& word, const string& pu
 	verse += word;
 }
 
+//this function returns '.', '!' or '?' if found in the punctuation string
+char GetSentenceEndMark(const string& punctuation) {
+	for (size_t i = 0; i < punctuation.size(); i++) {
+		if (punctuation[i] == '.' || punctuation[i] == '!' || punctuation[i] == '?') {
+			return punctuation[i];
+		}
+	}
+	return '\0';
+}
+
 //--------------------------------------------------------------------------------------------------
 /*
 							predictWord
@@ -234,11 +243,15 @@ bool FVGenerator::StitchVerse(const string& seedPhrase, string& stitchedVerse, d
 	string verse = seedPhrase;
 
 	//this loop predicts one word at a time
-	for (int generatedWords = 0; generatedWords < 50; generatedWords++) {
+	for (int generatedWords = 0; generatedWords < 64; generatedWords++) {
 		const FVBigram* bond = PredictNextWord(currentWord, temperature);
 
 		//starts again from a corpus word if no connection is found
 		if (bond == nullptr) {
+			//stop here if we already generated at least 50 words
+			if (generatedWords >= 50) {
+				break;
+			}
 			currentWord = RestartVerse();
 
 			if (currentWord.empty()) {
@@ -254,10 +267,23 @@ bool FVGenerator::StitchVerse(const string& seedPhrase, string& stitchedVerse, d
 			if (generatedWords == 0 && !PromptEndsWithLetter(seedPhrase)) {
 				punctuation.clear();
 			}
+			//if we reached 50 words and the next mark ends a sentence, finish the poem
+			if (generatedWords >= 50) {
+				char endMark = GetSentenceEndMark(punctuation);
+				if (endMark != '\0') {
+					verse += endMark;
+					break;
+				}
+			}
 			//the predicted word becomes the current word for the next iteration
 			currentWord = bond->GetLinkedWord();
 			AppendWord(verse, currentWord, punctuation, false);
 		}
+	}
+
+	//add a period if the loop reached 65 words without finding sentence punctuation
+	if (!verse.empty() && verse.back() != '.' && verse.back() != '!' && verse.back() != '?') {
+		verse += '.';
 	}
 
 	stitchedVerse = verse;

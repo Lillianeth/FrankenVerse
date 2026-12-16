@@ -10,9 +10,6 @@ build/
 *.obj
 *.pdb
 
-# Generated poems
-output/
-
 # Local development tests
 tests/
 
