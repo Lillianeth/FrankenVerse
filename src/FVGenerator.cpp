@@ -226,7 +226,7 @@ char GetSentenceEndMark(const string& punctuation) {
 					  ____generateWord++_____
 
 */
-//this function generates 50 additional words from the users prompt
+//this function generates 50 to 64 additional words from the users prompt
 bool FVGenerator::StitchVerse(const string& seedPhrase, string& stitchedVerse, double temperature) const {
 	if (!IsValidTemperature(temperature)) {
 		stitchedVerse = seedPhrase;
@@ -239,11 +239,48 @@ bool FVGenerator::StitchVerse(const string& seedPhrase, string& stitchedVerse, d
 	if (!seedWords.empty()) {
 		currentWord = seedWords.back();
 	}
-	//stores the poem temporarily until all 50 words are generated
+	//stores the poem temporarily until all words are generated
 	string verse = seedPhrase;
 
-	//this loop predicts one word at a time
+	//check if the seed word exists in the corpus
+	const vector<FVBigram>* seedBonds = nullptr;
+	if (!currentWord.empty()) {
+		seedBonds = model.GetWordBonds(currentWord);
+	}
+	bool wordInCorpus = (seedBonds != nullptr && !seedBonds->empty());
+
+	//if the word is unknown, weave it back into the poem once at random
+	string unknownWord;
+	bool unknownInjected = false;
+	int injectPosition = -1;
+	if (!currentWord.empty() && !wordInCorpus) {
+		unknownWord = currentWord;
+		injectPosition = 5 + rand() % 40;
+	}
+
+	//randomly enable anaphora (20% chance) only when the seed word exists in the corpus
+	string anchorWord = currentWord;
+	bool useAnaphora = wordInCorpus && (rand() % 5 == 0);
+	int wordsInLine = 0;
+
+	//this loop predicts at least 50 words and stops at a sentence ending
 	for (int generatedWords = 0; generatedWords < 64; generatedWords++) {
+		//repeat the seed word at the start of every 8-word line when anaphora is active
+		if (useAnaphora && wordsInLine >= 8 && generatedWords < 63) {
+			AppendWord(verse, anchorWord, "", true);
+			currentWord = anchorWord;
+			wordsInLine = 1;
+			continue;
+		}
+
+		//weave the unknown word back into the poem once
+		if (!unknownWord.empty() && !unknownInjected && generatedWords >= injectPosition) {
+			AppendWord(verse, unknownWord, "", false);
+			unknownInjected = true;
+			wordsInLine++;
+			continue;
+		}
+
 		const FVBigram* bond = PredictNextWord(currentWord, temperature);
 
 		//starts again from a corpus word if no connection is found
@@ -258,7 +295,8 @@ bool FVGenerator::StitchVerse(const string& seedPhrase, string& stitchedVerse, d
 				stitchedVerse = seedPhrase;
 				return false;
 			}
-			AppendWord(verse, currentWord, "", true);
+			AppendWord(verse, currentWord, "", generatedWords > 0);
+			wordsInLine = 1;
 		}
 		else {
 			string punctuation = PredictPunctuation(*bond);
@@ -267,8 +305,8 @@ bool FVGenerator::StitchVerse(const string& seedPhrase, string& stitchedVerse, d
 			if (generatedWords == 0 && !PromptEndsWithLetter(seedPhrase)) {
 				punctuation.clear();
 			}
-			//if we reached 50 words and the next mark ends a sentence, finish the poem
-			if (generatedWords >= 50) {
+			//stop on sentence punctuation after 50 words (avoiding a 1-word orphan last line)
+			if (generatedWords >= 50 && wordsInLine >= 2) {
 				char endMark = GetSentenceEndMark(punctuation);
 				if (endMark != '\0') {
 					verse += endMark;
@@ -278,10 +316,11 @@ bool FVGenerator::StitchVerse(const string& seedPhrase, string& stitchedVerse, d
 			//the predicted word becomes the current word for the next iteration
 			currentWord = bond->GetLinkedWord();
 			AppendWord(verse, currentWord, punctuation, false);
+			wordsInLine++;
 		}
 	}
 
-	//add a period if the loop reached 65 words without finding sentence punctuation
+	//add a period if the loop reached 64 words without finding sentence punctuation
 	if (!verse.empty() && verse.back() != '.' && verse.back() != '!' && verse.back() != '?') {
 		verse += '.';
 	}

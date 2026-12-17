@@ -230,7 +230,7 @@ string LastPromptWord(const string& seedPhrase) {
 }
 
 //----------------------------------------------------------------------------------------------------------
-//this function reads the users prompt and checks if we can generate from it
+//this function reads the users prompt and checks whether it's in the corpus or not
 bool ReadSeedPhrase(istream& input, ostream& output, const FVModel& model, string& seedPhrase) {
 	while (true) {
 		output << "Enter a word or phrase: ";
@@ -244,35 +244,14 @@ bool ReadSeedPhrase(istream& input, ostream& output, const FVModel& model, strin
 			output << "Enter a prompt with at least one word.\n";
 			continue;
 		}
-		//gets the possible next words connected to the last word of the prompt
 		const vector<FVBigram>* wordBonds = model.GetWordBonds(seedWord);
-		//the prompt is valid if the pointer exists and has word connections
-		if (wordBonds != nullptr && !wordBonds->empty()) {
-			return true;
+		if (wordBonds == nullptr || wordBonds->empty()) {
+			output << "Note: \"" << seedWord << "\" is not in the corpus. Stitching it into the poem...\n";
 		}
-		//gives the user three options when no connections are found
-		output << "No successors for \"" << seedWord << "\".\n"
-			<< "1. Enter another prompt\n"
-			<< "2. Let FrankenVerse choose a starting word\n"
-			<< "3. Keep the prompt and restart on a new line\n"
-			<< "Choice: ";
-
-		int choice = ReadChoice(input, output, 3);
-		if (choice == 0) {
-			return false;
-		}
-		if (choice == 2) {
-			//an empty prompt tells the generator to start with a corpus word
-			seedPhrase.clear();
-			return true;
-		}
-		if (choice == 3) {
-			//keeps the original prompt and lets the generator restart
-			return true;
-		}
-		//option 1 repeats the loop and asks for another prompt
+		return true;
 	}
 }
+
 
 //----------------------------------------------------------------------------------------------------------
 //this function reads and validates the temperature entered by the user

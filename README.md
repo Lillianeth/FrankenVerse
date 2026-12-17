@@ -83,6 +83,7 @@ A low temperature can sometimes make the machine repeat the same words, while a 
 - Display training statistics.
 - Save generated poems into TXT files.
 - Handle unknown words and invalid user input.
+- Randomly apply poetic repetition (anaphora) when starting from a word in the corpus.
 
 ## Project structure
 

@@ -190,4 +190,15 @@ An academic resource that explains language models, word probabilities, and how 
 
 https://github.com/kfish/makemore-cpp-2023
 
-An example of a language model project implemented in C++. 
+An example of a language model project implemented in C++.
+
+## 9. Literary & Rhetorical Devices
+
+**The Elements of Eloquence — Mark Forsyth**
+
+The idea of adding rhetorical devices (such as anaphora, repeating the starting word across consecutive lines) to FrankenVerse was inspired by this book on classical rhetoric and poetic structure.
+
+**Reference:**
+
+- Forsyth, M. (2013). *The Elements of Eloquence: How to Turn the Perfect English Phrase*. Icon Books.
+- Wikipedia. *Anaphora (rhetoric)*. https://en.wikipedia.org/wiki/Anaphora_(rhetoric)
